@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AttendanceAI — Create Account</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        body {
+            background: var(--bg-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: -200px;
+            right: -200px;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(121,80,242,0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -200px;
+            left: -100px;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(59,91,219,0.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .register-card {
+            width: 100%;
+            max-width: 440px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 44px 40px;
+            box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+            animation: fadeInUp 0.4s ease-out;
+            position: relative;
+            z-index: 1;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .register-logo {
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--primary));
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            color: white;
+            box-shadow: 0 8px 24px rgba(121,80,242,0.3);
+            margin: 0 auto 20px;
+        }
+        .form-label {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 8px;
+        }
+        .input-wrapper { position: relative; margin-bottom: 20px; }
+        .input-wrapper i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+        .input-field {
+            width: 100%;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px 16px 12px 40px;
+            color: #fff;
+            font-size: 0.9rem;
+            outline: none;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+            height: 48px;
+        }
+        .input-field::placeholder { color: var(--text-muted); }
+        .input-field:focus {
+            border-color: var(--accent-purple);
+            background: rgba(121,80,242,0.06);
+            box-shadow: 0 0 0 3px rgba(121,80,242,0.15);
+        }
+        .btn-register {
+            width: 100%;
+            height: 50px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--primary));
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: 'Inter', sans-serif;
+            margin-top: 8px;
+        }
+        .btn-register:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px rgba(121,80,242,0.3);
+        }
+        .alert {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 0.83rem;
+            font-weight: 500;
+            margin-bottom: 20px;
+        }
+        .alert-error, .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(224,49,49,0.2); }
+        .alert-success { background: var(--success-bg); color: var(--success); border: 1px solid rgba(0,179,126,0.2); }
+    </style>
+</head>
+<body>
+    <div class="register-card">
+        <div class="register-logo"><i class="fas fa-id-badge"></i></div>
+        <h1 style="font-family:'Outfit',sans-serif; font-size:1.8rem; font-weight:800; color:#fff; text-align:center; margin-bottom:6px;">Create Account</h1>
+        <p style="font-size:0.875rem; color:var(--text-secondary); text-align:center; margin-bottom:36px;">Set up your teacher credentials to access the system.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}"><i class="fas fa-exclamation-circle"></i> {{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <form method="POST">
+            <label class="form-label">Choose Username</label>
+            <div class="input-wrapper">
+                <i class="fas fa-user-tag"></i>
+                <input type="text" name="username" class="input-field" placeholder="e.g. teacher_john" required>
+            </div>
+
+            <label class="form-label">Create Password</label>
+            <div class="input-wrapper" style="margin-bottom: 28px;">
+                <i class="fas fa-key"></i>
+                <input type="password" name="password" class="input-field" placeholder="Strong password" required>
+            </div>
+
+            <button type="submit" class="btn-register">
+                <i class="fas fa-user-plus"></i> Initialize Account
+            </button>
+        </form>
+
+        <div style="margin-top:28px; padding-top:20px; border-top:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;">
+            <span style="color:var(--text-muted); font-size:0.82rem;">Already have an account?</span>
+            <a href="{{ url_for('login') }}" style="color:var(--primary-light); text-decoration:none; font-weight:600; font-size:0.82rem;">Sign In →</a>
+        </div>
+    </div>
+</body>
+</html>

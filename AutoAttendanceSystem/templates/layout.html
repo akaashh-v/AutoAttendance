@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AttendanceAI — Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <div class="app-container">
+        {% if current_user.is_authenticated %}
+        <!-- Slim Icon Sidebar -->
+        <aside class="sidebar">
+            <!-- Logo icon -->
+            <div class="sidebar-logo">
+                <i class="fas fa-microchip"></i>
+            </div>
+
+            <!-- Nav items — icon only with tooltip -->
+            <ul class="nav-menu">
+                {% if current_user.role == 'teacher' %}
+                <li class="nav-item">
+                    <a href="{{ url_for('dashboard') }}"
+                       class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}"
+                       data-tooltip="Dashboard">
+                        <i class="fas fa-th-large"></i>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('add_student') }}"
+                       class="nav-link {% if request.endpoint == 'add_student' %}active{% endif %}"
+                       data-tooltip="Add Student">
+                        <i class="fas fa-user-plus"></i>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('start') }}"
+                       class="nav-link {% if request.endpoint == 'start' %}active{% endif %}"
+                       data-tooltip="Take Attendance">
+                        <i class="fas fa-camera"></i>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('mail_workspace') }}"
+                       class="nav-link {% if request.endpoint == 'mail_workspace' %}active{% endif %}"
+                       data-tooltip="Mail Center">
+                        <i class="fas fa-envelope"></i>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('reports_dashboard') }}"
+                       class="nav-link {% if request.endpoint == 'reports_dashboard' %}active{% endif %}"
+                       data-tooltip="Reports Hub">
+                        <i class="fas fa-chart-bar"></i>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('export_csv') }}" class="nav-link" data-tooltip="Export CSV">
+                        <i class="fas fa-file-export"></i>
+                    </a>
+                </li>
+                {% elif current_user.role == 'student' %}
+                <li class="nav-item">
+                    <a href="{{ url_for('student_dashboard') }}"
+                       class="nav-link {% if request.endpoint == 'student_dashboard' %}active{% endif %}"
+                       data-tooltip="My Attendance">
+                        <i class="fas fa-user-graduate"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+
+            <!-- Footer: Logout -->
+            <div class="sidebar-footer">
+                <ul class="nav-menu" style="flex: unset;">
+                    <li class="nav-item">
+                        <a href="{{ url_for('logout') }}" class="nav-link" data-tooltip="Logout"
+                           style="color: #e03131;">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+        {% endif %}
+
+        <!-- Main content -->
+        <main class="main-wrapper" style="{% if not current_user.is_authenticated %}margin-left: 0;{% endif %}">
+            {% if current_user.is_authenticated %}
+            <!-- Topbar -->
+            <nav class="topbar">
+                <div class="topbar-brand">
+                    <i class="fas fa-bolt" style="color: var(--primary-light);"></i>
+                    <span>Dashboard</span>
+                </div>
+
+                <div class="search-container">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" class="search-input" placeholder="Quick search...">
+                </div>
+
+                <div class="topbar-actions">
+                    <div class="notification-btn">
+                        <i class="fas fa-bell"></i>
+                        <span class="notification-dot"></span>
+                    </div>
+                    <div class="user-profile">
+                        <img src="https://ui-avatars.com/api/?name={{ current_user.username }}&background=3b5bdb&color=fff&bold=true"
+                             alt="Avatar" class="user-avatar">
+                        <div class="user-info">
+                            <span>{{ current_user.username }}</span>
+                            <span>{{ current_user.role }}</span>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+            {% endif %}
+
+            <!-- Page Content -->
+            <div class="dashboard-content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {% if category == 'success' %}<i class="fas fa-check-circle"></i>{% else %}<i class="fas fa-exclamation-circle"></i>{% endif %}
+                        {{ message }}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+</body>
+</html>

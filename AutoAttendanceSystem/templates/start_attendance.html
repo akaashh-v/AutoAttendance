@@ -1,0 +1,276 @@
+{% extends "layout.html" %}
+
+{% block content %}
+
+<div class="breadcrumb">
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <span class="breadcrumb-sep"><i class="fas fa-chevron-right"></i></span>
+    <span class="breadcrumb-active"><i class="fas fa-camera"></i> Smart Scan</span>
+</div>
+
+<div class="page-header" style="margin-bottom: 28px;">
+    <div>
+        <h1 class="page-title outfit">Smart Scan</h1>
+        <p style="color: var(--text-secondary); font-size: 0.875rem; margin-top: 4px;">Real-time face recognition AI attendance tracking.</p>
+    </div>
+    <div class="topbar-actions">
+        <div id="live-badge" style="background: rgba(224,49,49,0.1); border: 1px solid rgba(224,49,49,0.2); padding: 6px 14px; border-radius: 30px; display: flex; align-items: center; gap: 8px; opacity: 0; visibility: hidden;">
+            <div style="width: 8px; height: 8px; background: var(--danger); border-radius: 50%; box-shadow: 0 0 10px var(--danger); animation: pulse 1.5s infinite;"></div>
+            <span style="color: var(--danger); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.5px;">LIVE</span>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card" style="max-width: 900px; margin: 0 auto; padding: 40px; text-align: center; animation: fadeIn 0.8s ease-out;">
+    <div style="margin-bottom: 32px; display: flex; flex-direction: column; align-items: center; gap: 20px;">
+        <div style="display: flex; gap: 24px; align-items: center;">
+            <div style="display: flex; gap: 12px; align-items: center; background: rgba(255,255,255,0.03); padding: 8px 20px; border-radius: 30px; border: 1px solid var(--border-color);">
+                <i class="fas fa-history" style="color: var(--primary-light);"></i>
+                <span style="font-size: 0.9rem; color: var(--text-secondary);">Timer:</span>
+                <select id="duration-select" class="search-input" style="width: auto; padding: 4px 30px 4px 12px; height: 32px; font-size: 0.8rem; background: rgba(0,0,0,0.2);">
+                    <option value="0" {% if duration|string == '0' %}selected{% endif %}>Continuous</option>
+                    <option value="1" {% if duration|string == '1' %}selected{% endif %}>1 Minute</option>
+                    <option value="15" {% if duration|string == '15' %}selected{% endif %}>15 Minutes</option>
+                    <option value="60" {% if duration|string == '60' %}selected{% endif %}>60 Minutes</option>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 12px; align-items: center; background: rgba(255,255,255,0.03); padding: 5px; border-radius: 30px; border: 1px solid var(--border-color);">
+                <button id="mode-perf" class="mode-btn active" onclick="setMode('performance')">
+                    <i class="fas fa-bolt"></i> Performance
+                </button>
+                <button id="mode-acc" class="mode-btn" onclick="setMode('accuracy')">
+                    <i class="fas fa-bullseye"></i> Accuracy
+                </button>
+            </div>
+        </div>
+
+        {% if duration and duration|int > 0 %}
+        <div style="padding: 12px 24px; background: rgba(16, 185, 129, 0.08); border-radius: 12px; border: 1px solid rgba(16, 185, 129, 0.2);">
+            <span style="color: var(--secondary); font-weight: 600; font-size: 0.9rem;">
+                <i class="fas fa-hourglass-half"></i> Session will automatically conclude in {{ duration }} minutes.
+            </span>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Video Feed with HUD -->
+    <div id="video-wrapper" style="position: relative; max-width: 720px; margin: 0 auto; border-radius: 24px; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08); background: #000; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center;">
+        
+        <!-- INITIAL PLACEHOLDER -->
+        <div id="camera-placeholder" style="position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(11, 14, 20, 0.9); backdrop-filter: blur(10px);">
+            <div class="logo-icon" style="width: 80px; height: 80px; font-size: 2rem; margin-bottom: 20px; background: rgba(79, 70, 229, 0.1); border: 1px solid rgba(79, 70, 229, 0.3);">
+                <i class="fas fa-camera"></i>
+            </div>
+            <h3 class="outfit" style="margin-bottom: 24px; color: #fff; font-weight: 700;">System Ready</h3>
+            <button id="enable-camera-btn" class="btn-main hover-glow" style="padding: 16px 40px; font-size: 1.1rem; border-radius: 50px;">
+                <i class="fas fa-play" style="margin-right: 12px;"></i> OPEN THE CAMERA
+            </button>
+        </div>
+
+        <!-- WARMING UP STATE -->
+        <div id="camera-loading" style="position: absolute; inset: 0; z-index: 15; display: none; flex-direction: column; align-items: center; justify-content: center; background: #000;">
+            <div class="spinner-modern"></div>
+            <p class="outfit" style="margin-top: 24px; color: var(--text-muted); font-size: 0.9rem; letter-spacing: 2px; font-weight: 800; text-transform: uppercase;">Warming up hardware...</p>
+        </div>
+
+        <!-- HUD ELEMENTS -->
+        <div class="hud-layer" style="position: absolute; inset:0; z-index: 10; pointer-events: none; opacity: 0; transition: opacity 0.8s ease;">
+            <!-- Top Overlay -->
+            <div style="position: absolute; top: 0; left: 0; right: 0; height: 60px; background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);"></div>
+            
+            <!-- HUD Corners -->
+            <div style="position: absolute; top: 20px; left: 20px; width: 40px; height: 40px; border-top: 3px solid var(--primary); border-left: 3px solid var(--primary); border-radius: 4px 0 0 0;"></div>
+            <div style="position: absolute; top: 20px; right: 20px; width: 40px; height: 40px; border-top: 3px solid var(--primary); border-right: 3px solid var(--primary); border-radius: 0 4px 0 0;"></div>
+            <div style="position: absolute; bottom: 20px; left: 20px; width: 40px; height: 40px; border-bottom: 3px solid var(--primary); border-left: 3px solid var(--primary); border-radius: 0 0 0 4px;"></div>
+            <div style="position: absolute; bottom: 20px; right: 20px; width: 40px; height: 40px; border-bottom: 3px solid var(--primary); border-right: 3px solid var(--primary); border-radius: 0 0 4px 0;"></div>
+
+            <!-- System Status Overlay -->
+            <div id="hud-status-panel" style="position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6); padding: 8px 24px; border-radius: 12px; backdrop-filter: blur(12px); display: flex; align-items: center; gap: 16px; border: 1px solid rgba(255,255,255,0.1); width: 85%; justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div id="status-indicator" class="online-indicator"></div>
+                    <div style="display: flex; flex-direction: column; text-align: left;">
+                        <span style="font-size: 8px; color: var(--text-muted); font-weight: 800; letter-spacing: 1px;">AI ENGINE</span>
+                        <span id="hud-mode-text" style="font-size: 10px; color: #fff; font-weight: 700; text-transform: uppercase;">PERFORMANCE</span>
+                    </div>
+                </div>
+                <div style="width: 1px; height: 20px; background: rgba(255,255,255,0.1);"></div>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                    <span style="font-size: 8px; color: var(--text-muted); font-weight: 800; letter-spacing: 1px;">STREAM FPS</span>
+                    <span id="hud-fps" style="font-size: 10px; color: var(--secondary); font-weight: 800;">0.0</span>
+                </div>
+                <div style="width: 1px; height: 20px; background: rgba(255,255,255,0.1);"></div>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                    <span style="font-size: 8px; color: var(--text-muted); font-weight: 800; letter-spacing: 1px;">DETECTION</span>
+                    <span id="hud-proc" style="font-size: 10px; color: #fff; font-weight: 700;">0ms</span>
+                </div>
+                <div style="width: 1px; height: 20px; background: rgba(255,255,255,0.1);"></div>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                    <span style="font-size: 8px; color: var(--text-muted); font-weight: 800; letter-spacing: 1px;">FACES</span>
+                    <span id="hud-faces" style="font-size: 10px; color: #fff; font-weight: 700;">0</span>
+                </div>
+            </div>
+        </div>
+
+        <img id="live-feed" src="" alt="Live Feed" style="width: 100%; display: none; opacity: 0; transition: opacity 0.8s ease; filter: contrast(1.05) brightness(1.02); image-rendering: auto;">
+    </div>
+
+    <div style="margin-top: 40px; display: flex; justify-content: center; gap: 20px;">
+        <button id="terminate-btn-link" class="btn-main" style="background: linear-gradient(135deg, #ef4444, #991b1b); padding: 16px 48px; display: none; border: none; box-shadow: 0 10px 25px rgba(239, 68, 68, 0.3);">
+            <i class="fas fa-stop" style="margin-right: 12px;"></i> CLOSE THE CAMERA
+        </button>
+        <a href="{{ url_for('dashboard') }}" id="dash-btn" class="btn-outline" style="padding: 16px 48px; border-radius: 12px;">
+            <i class="fas fa-arrow-left" style="margin-right: 12px;"></i> DASHBOARD
+        </a>
+    </div>
+</div>
+
+<script>
+let currentMode = 'performance';
+let statsInterval = null;
+
+function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('mode-perf').classList.toggle('active', mode === 'performance');
+    document.getElementById('mode-acc').classList.toggle('active', mode === 'accuracy');
+    
+    const liveFeed = document.getElementById('live-feed');
+    if (liveFeed.style.display === 'block') {
+        startStream(); // Restart with new mode
+    }
+}
+
+function startStream() {
+    const liveFeed = document.getElementById('live-feed');
+    const loadingUI = document.getElementById('camera-loading');
+    const placeholder = document.getElementById('camera-placeholder');
+    const duration = document.getElementById('duration-select').value;
+    
+    placeholder.style.display = 'none';
+    loadingUI.style.display = 'flex';
+    
+    // Construct stream URL
+    const streamUrl = `{{ url_for('video_feed') }}?duration=${duration}&mode=${currentMode}&t=${new_date = Date.now()}`;
+    liveFeed.src = streamUrl;
+    
+    liveFeed.onload = function() {
+        if (!liveFeed.src || liveFeed.src === window.location.href) return;
+        
+        loadingUI.style.display = 'none';
+        liveFeed.style.display = 'block';
+        setTimeout(() => {
+            liveFeed.style.opacity = '1';
+            document.querySelector('.hud-layer').style.opacity = '1';
+            document.getElementById('terminate-btn-link').style.display = 'inline-flex';
+            document.getElementById('live-badge').style.opacity = '1';
+            document.getElementById('live-badge').style.visibility = 'visible';
+        }, 50);
+        
+        if (!statsInterval) {
+            startStatsPolling();
+        }
+    };
+}
+
+function startStatsPolling() {
+    statsInterval = setInterval(async () => {
+        try {
+            const response = await fetch('/api/stats');
+            const data = await response.json();
+            
+            document.getElementById('hud-fps').innerText = data.fps.toFixed(1);
+            document.getElementById('hud-proc').innerText = Math.round(data.proc_ms) + 'ms';
+            document.getElementById('hud-faces').innerText = data.faces_detected;
+            document.getElementById('hud-mode-text').innerText = data.mode;
+            
+            // Pulse status if FPS is healthy
+            const indicator = document.getElementById('status-indicator');
+            if (data.fps > 15) {
+                indicator.style.background = 'var(--secondary)';
+                indicator.style.boxShadow = '0 0 10px var(--secondary)';
+            } else {
+                indicator.style.background = '#f59e0b';
+                indicator.style.boxShadow = '0 0 10px #f59e0b';
+            }
+        } catch (e) {
+            console.error("Stats poll failed", e);
+        }
+    }, 1000);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('enable-camera-btn').addEventListener('click', startStream);
+    
+    document.getElementById('terminate-btn-link').addEventListener('click', function() {
+        window.location.href = "{{ url_for('stop_camera') }}";
+    });
+});
+</script>
+
+<style>
+.mode-btn {
+    padding: 6px 16px;
+    border-radius: 25px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mode-btn i {
+    font-size: 0.7rem;
+    opacity: 0.7;
+}
+
+.mode-btn.active {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+}
+
+.mode-btn:hover:not(.active) {
+    background: rgba(255,255,255,0.05);
+}
+
+.spinner-modern {
+    width: 60px;
+    height: 60px;
+    border: 3px solid rgba(255,255,255,0.05);
+    border-top: 3px solid var(--primary);
+    border-radius: 50%;
+    animation: spin 1s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.online-indicator {
+    width: 8px;
+    height: 8px;
+    background: var(--secondary);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--secondary);
+    animation: pulse 1.5s infinite;
+    transition: all 0.3s ease;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+{% endblock %}

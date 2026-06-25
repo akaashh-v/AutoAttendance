@@ -1,0 +1,93 @@
+{% extends "layout.html" %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<div class="breadcrumb">
+    <span class="breadcrumb-active"><i class="fas fa-user-graduate"></i> My Attendance</span>
+</div>
+
+<!-- Stats Row -->
+<div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+
+    <!-- Identity Card -->
+    <div class="glass-card stat-card-modern stat-blue" style="padding: 22px 24px; flex-direction: column; gap: 12px;">
+        <div class="stat-card-row">
+            <div>
+                <div class="stat-number" style="font-size: 1.4rem; letter-spacing: -0.5px;">{{ current_user.username }}</div>
+                <div class="stat-label">Identified As</div>
+            </div>
+            <div class="stat-icon"><i class="fas fa-user-graduate"></i></div>
+        </div>
+        <div class="stat-trend neutral">
+            <i class="fas fa-shield-alt"></i> Active Student Account
+        </div>
+    </div>
+
+    <!-- Attendance % -->
+    <div class="glass-card stat-card-modern stat-{% if percentage >= 75 %}green{% elif percentage >= 50 %}orange{% else %}red{% endif %}"
+         style="padding: 22px 24px; flex-direction: column; gap: 12px;">
+        <div class="stat-card-row">
+            <div>
+                <div class="stat-number">{{ percentage }}%</div>
+                <div class="stat-label">Attendance Score</div>
+            </div>
+            <div class="stat-icon">
+                <i class="fas fa-{% if percentage >= 75 %}chart-line{% elif percentage >= 50 %}chart-bar{% else %}exclamation-triangle{% endif %}"></i>
+            </div>
+        </div>
+        <div class="stat-trend {% if percentage >= 75 %}up{% else %}down{% endif %}">
+            <i class="fas fa-arrow-{% if percentage >= 75 %}up{% else %}down{% endif %}"></i>
+            {% if percentage >= 75 %}Above 75% — On Track{% else %}Below threshold — At Risk{% endif %}
+        </div>
+    </div>
+
+    <!-- Days present -->
+    <div class="glass-card stat-card-modern stat-purple" style="padding: 22px 24px; flex-direction: column; gap: 12px;">
+        <div class="stat-card-row">
+            <div>
+                <div class="stat-number">{{ attended_count }}</div>
+                <div class="stat-label">Days Present</div>
+            </div>
+            <div class="stat-icon"><i class="fas fa-calendar-check"></i></div>
+        </div>
+        <div class="stat-trend neutral">
+            <i class="fas fa-calendar"></i> Out of {{ total_days }} operational days
+        </div>
+    </div>
+
+</div>
+
+<!-- Attendance Timeline -->
+<div class="glass-card" style="margin-top: 28px; padding: 24px;">
+    <div class="chart-header">
+        <h3 class="chart-title outfit">Attendance Timeline</h3>
+        <span style="font-size: 0.75rem; color: var(--text-muted); background: var(--success-bg); color: var(--success); padding: 3px 10px; border-radius: 20px;">
+            <i class="fas fa-circle" style="font-size: 0.5rem;"></i> Live
+        </span>
+    </div>
+
+    {% if records %}
+    <div class="activity-list" style="margin-top: 8px; max-height: 480px; overflow-y: auto; padding-right: 6px;">
+        {% for record in records %}
+        <div class="activity-item" style="align-items: center; padding: 14px 16px; background: rgba(255,255,255,0.02); border-radius: 10px; margin-bottom: 8px; border: 1px solid var(--border-color);">
+            <div class="activity-avatar" style="background: var(--success-bg); color: var(--success);">
+                <i class="fas fa-check"></i>
+            </div>
+            <div class="activity-content" style="flex: 1;">
+                <p>Attendance verified at <span>Campus Entry Point</span></p>
+                <time><i class="far fa-calendar-alt"></i> {{ record.date }} &nbsp;·&nbsp; <i class="far fa-clock"></i> {{ record.time }}</time>
+            </div>
+            <span class="status-pill status-good">Verified</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 60px 0;">
+        <i class="fas fa-calendar-times" style="font-size: 2.5rem; color: var(--text-muted); display: block; margin-bottom: 16px; opacity: 0.4;"></i>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">No attendance records found yet.<br>Your sessions will appear here once marked.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
